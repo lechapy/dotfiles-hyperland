@@ -122,6 +122,8 @@ install_packages() {
     if [[ $HAS_NVIDIA -eq 1 ]]; then
         log "Instalando utilidades para NVIDIA..."
         install_list <(printf 'nvtop\n')
+        # Aceleración de video por hardware en solo-NVIDIA (la usa LIBVA_DRIVER_NAME).
+        [[ $HAS_OTHER_GPU -eq 0 ]] && install_list <(printf 'libva-nvidia-driver\n')
         # prime-run solo tiene sentido en laptops híbridas.
         [[ $HAS_OTHER_GPU -eq 1 ]] && install_list <(printf 'nvidia-prime\n')
         pacman -Qq nvidia-utils &>/dev/null || warn \
@@ -150,23 +152,23 @@ backup_existing() {
     mv "$target" "$BACKUP_DIR/"
 }
 
-# local.conf: ajustes propios de este PC (no versionado). Se crea una vez.
+# local.lua: ajustes propios de este PC (no versionado). Se crea una vez.
 setup_local_conf() {
-    local f="$HYPR_DIR/local.conf"
+    local f="$HYPR_DIR/local.lua"
     [[ -e "$f" ]] || cat > "$f" <<'LOCAL'
-# Ajustes de ESTE PC (no se sube a git). Ejemplos:
-#   env = WALLPAPER_ID,3725142524
-#   env = WALLPAPER_FPS,24
-#   input { kb_layout = us }
+-- Ajustes de ESTE PC (no se sube a git). Se carga al final de hyprland.lua. Ejemplos:
+--   hl.config({ input = { kb_layout = "us" } })
+--   hl.env("WALLPAPER_ID", "3725142524")
+--   hl.env("WALLPAPER_FPS", "24")
 LOCAL
     # PC solo con NVIDIA (sin iGPU): Hyprland necesita estas variables.
     if [[ $HAS_NVIDIA -eq 1 && $HAS_OTHER_GPU -eq 0 ]] && ! grep -q "NVIDIA-only" "$f"; then
-        log "PC solo-NVIDIA: agregando variables de entorno a local.conf"
+        log "PC solo-NVIDIA: agregando variables de entorno a local.lua"
         cat >> "$f" <<'NV'
 
-# --- NVIDIA-only (generado por install.sh: este PC no tiene iGPU) ---
-env = LIBVA_DRIVER_NAME,nvidia
-env = __GLX_VENDOR_LIBRARY_NAME,nvidia
+-- --- NVIDIA-only (generado por install.sh: este PC no tiene iGPU) ---
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 NV
     fi
 }
@@ -205,7 +207,7 @@ verify_config() {
     bin="$(command -v Hyprland || command -v hyprland || true)"
     [[ -n "$bin" ]] || return 0
     log "Verificando la configuración de Hyprland..."
-    "$bin" --verify-config -c "$HOME/.config/hypr/hyprland.conf" \
+    "$bin" --verify-config -c "$HOME/.config/hypr/hyprland.lua" \
         || warn "Hyprland reportó problemas en la configuración (revisa el mensaje de arriba)."
 }
 
@@ -224,4 +226,4 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
     printf '    - %s\n' "${FAILED[@]}" >&2
 fi
 [[ -d "$BACKUP_DIR" ]] && log "Tus configuraciones anteriores quedaron en $BACKUP_DIR"
-log "Listo. Inicia Hyprland desde una TTY con el comando: Hyprland"
+log "Listo. Inicia Hyprland desde una TTY con el comando: start-hyprland"

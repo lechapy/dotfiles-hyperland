@@ -3,6 +3,8 @@
 Configuración de mi entorno en Arch: **Hyprland**, **Waybar**, **hypridle/hyprlock**, **rofi**, **mako** y **swayosd**.
 Pensada para clonar y usar en cualquier PC (laptop híbrida, solo AMD/Intel o solo NVIDIA): el instalador detecta la GPU y ajusta lo necesario.
 
+> **Hyprland ≥ 0.55:** la configuración está en **Lua** (`hyprland.lua`). Desde la 0.57 Hyprland ya no lee `hyprland.conf`, así que un Arch nuevo necesita este formato. `hypridle` y `hyprlock` siguen usando su propio formato `.conf`.
+
 ## Instalación en un Arch nuevo
 
 Requisitos: Arch con red, un usuario normal con `sudo` y `git`
@@ -18,7 +20,7 @@ cd ~/dotfiles-hyperland
 El script:
 
 1. Actualiza el sistema (`pacman -Syu`) e instala los paquetes de [`packages.txt`](packages.txt) (pacman y, si hace falta, AUR con `yay`).
-2. Detecta tu GPU: en laptops híbridas instala `nvidia-prime`; en PCs solo-NVIDIA agrega a `local.conf` las variables de entorno que Hyprland necesita.
+2. Detecta tu GPU: en laptops híbridas instala `nvidia-prime`; en PCs solo-NVIDIA agrega a `local.lua` las variables de entorno que Hyprland necesita (e instala `libva-nvidia-driver`).
 3. Respalda tu configuración previa en `~/.config-backup/<fecha>/` y enlaza la nueva con **GNU Stow**.
 4. Habilita `power-profiles-daemon` y `bluetooth`, y te agrega al grupo `video` (para el brillo).
 5. Verifica la configuración con `Hyprland --verify-config` si está instalado.
@@ -32,7 +34,7 @@ Opciones:
 | `--with-optional` | Instala también [`packages-optional.txt`](packages-optional.txt) (wallpaper animado, AUR) |
 
 > **Driver NVIDIA:** el script no lo instala por ti (depende de tu GPU y kernel). Si detecta NVIDIA sin driver, te avisa.
-> En RTX 20xx en adelante: `sudo pacman -S nvidia-open nvidia-utils` (con kernel no estándar: `nvidia-open-dkms`).
+> En RTX 20xx en adelante: `sudo pacman -S nvidia-open nvidia-utils` (con kernel no estándar: `nvidia-open-dkms`). Las RTX 50 solo funcionan con `nvidia-open`.
 
 > El repo debe quedarse donde lo clonaste: `~/.config/hypr` y `~/.config/waybar` son enlaces hacia él.
 
@@ -41,18 +43,20 @@ Opciones:
 Arch no trae gestor de sesión. Reinicia, entra en la TTY1 con tu usuario y ejecuta:
 
 ```bash
-Hyprland
+start-hyprland
 ```
+
+(Desde la 0.53 se lanza con `start-hyprland`, que añade recuperación ante fallos, y no con `Hyprland` directamente.)
 
 Para que arranque solo al iniciar sesión en la TTY1, agrega esto a `~/.bash_profile` (o `~/.zprofile`):
 
 ```bash
 if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
-    exec Hyprland
+    exec start-hyprland
 fi
 ```
 
-Si aparece una barra roja con un error, ejecuta `hyprctl reload` y revisa el mensaje; si no puedes arrancar, mira `hyprctl rollinglog`.
+Si aparece una barra roja con un error, ejecuta `hyprctl reload` y revisa el mensaje; si no puedes arrancar, mira `hyprctl rollinglog`. Para revisar la config sin abrir la sesión: `Hyprland --verify-config`.
 
 ## Estructura
 
@@ -63,12 +67,11 @@ Si aparece una barra roja con un error, ejecuta `hyprctl reload` y revisa el men
 ├── packages.txt            # paquetes (pacman/AUR)
 ├── packages-optional.txt   # paquetes opcionales
 ├── hypr/.config/hypr/
-│   ├── hyprland.conf       # configuración principal
-│   ├── monitors.conf       # monitores (nwg-displays)
-│   ├── workspaces.conf     # workspaces (nwg-displays)
+│   ├── hyprland.lua        # configuración principal (Lua)
+│   ├── monitors.lua        # monitores (nwg-displays puede reescribirlo)
 │   ├── hypridle.conf       # brillo, bloqueo, apagar pantalla, suspender
 │   ├── hyprlock.conf       # pantalla de bloqueo
-│   ├── local.conf          # ajustes de ESTE PC (lo crea install.sh; NO versionado)
+│   ├── local.lua           # ajustes de ESTE PC (lo crea install.sh; NO versionado)
 │   └── scripts/wallpaper.sh
 └── waybar/.config/waybar/
     ├── config.jsonc
@@ -98,26 +101,28 @@ Para agregar otra app, crea `app/.config/app/...` y añade `app` a `STOW_PACKAGE
 | `SUPER + click izq/der` | Mover / redimensionar ventana |
 | `Print` / `SHIFT + Print` | Captura de pantalla / región |
 
-## Ajustes por PC (`local.conf`)
+## Ajustes por PC (`local.lua`)
 
-Lo específico de cada equipo va en `~/.config/hypr/local.conf` (en `.gitignore`). Ejemplos:
+Lo específico de cada equipo va en `~/.config/hypr/local.lua` (en `.gitignore`). Se carga al final de `hyprland.lua`, así que puede sobrescribir cualquier valor. Ejemplos:
 
-```ini
-input { kb_layout = us }          # el layout por defecto es latam
-env = WALLPAPER_ID,3725142524
-env = WALLPAPER_FPS,24
+```lua
+hl.config({ input = { kb_layout = "us" } })   -- el layout por defecto es latam
+hl.env("WALLPAPER_ID", "3725142524")
+hl.env("WALLPAPER_FPS", "24")
 ```
 
-Si usas la configuración sin `install.sh`, crea ese archivo vacío (`touch ~/.config/hypr/local.conf`) o Hyprland mostrará un aviso por el archivo faltante.
+Si usas la configuración sin `install.sh`, no hace falta crearlo: si no existe, se ignora. Si existe y tiene un error, Hyprland lo muestra en la barra roja.
 
 ## GPU
 
 - **Híbrida (iGPU + NVIDIA):** el escritorio corre en la iGPU para que la NVIDIA pueda dormirse (menos calor y batería). Para usar la dGPU: `prime-run <programa>` (Steam: `prime-run %command%`).
 - **Solo AMD/Intel:** no se instala nada de NVIDIA.
-- **Solo NVIDIA:** `install.sh` agrega `LIBVA_DRIVER_NAME` y `__GLX_VENDOR_LIBRARY_NAME` a `local.conf`.
+- **Solo NVIDIA:** `install.sh` agrega `LIBVA_DRIVER_NAME` y `__GLX_VENDOR_LIBRARY_NAME` a `local.lua` e instala `libva-nvidia-driver`.
 - Para ver el uso de la GPU: `nvtop` (no hay módulo de GPU en Waybar a propósito: `nvidia-smi` despertaría la dGPU).
 
 ## Solución de problemas
+
+**Hyprland abre sin mis atajos:** comprueba que existe `~/.config/hypr/hyprland.lua` (el enlace de stow) y tu versión con `Hyprland --version`; esta config necesita 0.55 o superior.
 
 **Un paquete falla al instalar:** `install.sh` lista al final los que no pudo instalar. Instálalos a mano (`yay -S paquete`) y agrégalos a `packages.txt`.
 
@@ -128,7 +133,7 @@ Si usas la configuración sin `install.sh`, crea ese archivo vacío (`touch ~/.c
 
 **Sin notificaciones:** debe estar corriendo `mako` (se inicia con Hyprland).
 
-**El wallpaper animado no aparece:** es opcional. Instala con `./install.sh --with-optional`, descarga el wallpaper por Steam Workshop y revisa `WALLPAPER_ID` en `local.conf`. Mientras tanto se ve un fondo sólido.
+**El wallpaper animado no aparece:** es opcional. Instala con `./install.sh --with-optional`, descarga el wallpaper por Steam Workshop y revisa `WALLPAPER_ID` en `local.lua`. Mientras tanto se ve un fondo sólido.
 
 **No tengo red tras instalar Arch:** `sudo systemctl enable --now NetworkManager`, luego `nmtui`.
 

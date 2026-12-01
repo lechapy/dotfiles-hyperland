@@ -1,5 +1,11 @@
 # Ajustes locales de cada máquina
-hypr/.config/hypr/local.conf
+hypr/.config/hypr/local.lua
+
+# nwg-displays también escribe estos formatos viejos; solo se versiona el .lua
+hypr/.config/hypr/monitors.conf
+hypr/.config/hypr/monitors.hl
+hypr/.config/hypr/workspaces.conf
+hypr/.config/hypr/workspaces.hl
 
 # Basura
 *.bak

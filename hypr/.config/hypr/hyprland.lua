@@ -1,0 +1,245 @@
+-- =============================================================================
+--  Hyprland - configuración principal (Lua, Hyprland >= 0.55; obligatoria desde 0.57)
+--  Laptop híbrida (iGPU AMD + dGPU NVIDIA): el escritorio corre en la iGPU y la
+--  NVIDIA se usa solo bajo demanda (prime-run) para ahorrar batería y temperatura.
+--  Los ajustes propios de cada PC van en local.lua (no versionado, lo crea install.sh).
+-- =============================================================================
+
+-- Carga un módulo opcional: si no existe se ignora; si existe pero tiene errores,
+-- Hyprland los muestra en la barra roja (require propio de Hyprland).
+local function optional(name)
+    pcall(require, name)
+end
+
+-- Monitores (nwg-displays puede sobrescribir monitors.lua) y workspaces.
+require("monitors")
+optional("workspaces")
+
+---------------------
+---- PROGRAMAS ------
+---------------------
+
+local mainMod     = "SUPER"
+local terminal    = "kitty"
+local fileManager = "dolphin"
+local menu        = "rofi -show drun"
+local scripts     = "$HOME/.config/hypr/scripts"
+
+---------------------
+---- AUTOSTART ------
+---------------------
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("waybar")
+    hl.exec_cmd("mako")
+    hl.exec_cmd(scripts .. "/wallpaper.sh")
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
+    hl.exec_cmd("udiskie --tray")
+    hl.exec_cmd("swayosd-server")
+    hl.exec_cmd("batsignal -w 30 -c 10")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+
+---------------------------------
+---- VARIABLES DE ENTORNO -------
+---------------------------------
+
+-- En laptops híbridas NO se fuerzan variables nvidia (mantendrían la dGPU despierta).
+-- Para correr algo en la NVIDIA:  prime-run <programa>   (Steam: prime-run %command%)
+-- En un PC solo-NVIDIA, install.sh agrega las variables necesarias en local.lua.
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("GTK_THEME", "Adwaita:dark")
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+
+---------------------
+---- ENTRADA --------
+---------------------
+
+hl.config({
+    input = {
+        kb_layout    = "latam",
+        follow_mouse = 1,
+        touchpad = {
+            natural_scroll = false,
+        },
+    },
+})
+
+---------------------
+---- ASPECTO --------
+---------------------
+
+hl.config({
+    general = {
+        gaps_in     = 6,
+        gaps_out    = 12,
+        border_size = 2,
+
+        col = {
+            active_border   = { colors = { "rgba(33ccffee)", "rgba(8f00ffee)" }, angle = 45 },
+            inactive_border = "rgba(595959aa)",
+        },
+
+        layout           = "dwindle",
+        resize_on_border = true,
+        allow_tearing    = false,
+    },
+
+    decoration = {
+        rounding         = 10,
+        active_opacity   = 1.0,
+        inactive_opacity = 0.92,
+
+        blur = {
+            enabled = true,
+            size    = 5,
+            passes  = 2,
+        },
+
+        shadow = {
+            enabled      = true,
+            range        = 12,
+            render_power = 3,
+            color        = 0xee1a1a1a,
+        },
+    },
+
+    dwindle = {
+        preserve_split = true,
+    },
+
+    animations = {
+        enabled = true,
+    },
+
+    misc = {
+        disable_hyprland_logo   = true,
+        force_default_wallpaper = 0,
+        background_color        = "rgb(1e1e2e)", -- fondo sólido si no hay wallpaper animado
+    },
+
+    ecosystem = {
+        no_update_news = true,
+    },
+
+    xwayland = {
+        force_zero_scaling = true,
+    },
+})
+
+hl.curve("myBezier", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.05 } } })
+
+hl.animation({ leaf = "windows",     enabled = true, speed = 7,  bezier = "myBezier" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 7,  bezier = "default", style = "popin 80%" })
+hl.animation({ leaf = "border",      enabled = true, speed = 10, bezier = "default" })
+hl.animation({ leaf = "borderangle", enabled = true, speed = 8,  bezier = "default" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 7,  bezier = "default" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 6,  bezier = "default" })
+
+---------------------
+---- ATAJOS ---------
+---------------------
+
+-- Aplicaciones y ventanas
+hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + C",      hl.dsp.window.close())
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen())
+hl.bind(mainMod .. " + R",      hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"))
+
+-- Menú de energía (apagar / reiniciar / suspender / cerrar sesión), con confirmación
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("wlogout"))
+
+-- Historial del portapapeles
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(
+    [[cliphist list | rofi -dmenu -theme-str 'configuration {drun-display-format: "{name}";} window {width: 500px;}' | cliphist decode | wl-copy]]
+))
+
+-- Foco
+hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+-- Mover ventanas
+hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+
+-- Workspaces estilo vim (h/j/k/l -> 1..4)
+for i, key in ipairs({ "h", "j", "k", "l" }) do
+    hl.bind(mainMod .. " + " .. key,           hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key,   hl.dsp.window.move({ workspace = i }))
+end
+
+-- Workspaces numéricos (1..9)
+for i = 1, 9 do
+    hl.bind(mainMod .. " + " .. i,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+
+-- Rueda del mouse sobre el escritorio, y arrastrar/redimensionar con SUPER
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })
+
+-- Capturas de pantalla
+hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m region"))
+
+-- Multimedia
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+-- Brillo
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl s 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 5%-"), { locked = true, repeating = true })
+
+-- Volumen con OSD (swayosd)
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume raise"),       { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume lower"),       { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"), { locked = true })
+
+---------------------------------
+---- REGLAS DE VENTANAS ---------
+---------------------------------
+
+-- Ventanas que deben abrirse flotando
+hl.window_rule({ name = "float-blueman",   match = { class = "blueman-manager" },      float = true })
+hl.window_rule({ name = "float-nm-editor", match = { class = "nm-connection-editor" }, float = true })
+hl.window_rule({ name = "float-pavucontrol", match = { class = "pavucontrol" },        float = true })
+hl.window_rule({ name = "float-volume-title", match = { title = "Volume Control" },    float = true })
+hl.window_rule({ name = "float-polkit",    match = { class = ".*polkit-kde-authentication-agent-1" }, float = true })
+
+-- Ignorar peticiones de maximizar de las apps
+hl.window_rule({
+    name  = "suppress-maximize-events",
+    match = { class = ".*" },
+    suppress_event = "maximize",
+})
+
+-- Arregla problemas al arrastrar ventanas de XWayland
+hl.window_rule({
+    name  = "fix-xwayland-drags",
+    match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
+    no_focus = true,
+})
+
+---------------------
+---- LOCAL ----------
+---------------------
+
+-- Ajustes de ESTE PC (al final para poder sobrescribir lo anterior).
+optional("local")

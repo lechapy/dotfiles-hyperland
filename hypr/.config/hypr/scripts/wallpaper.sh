@@ -2,10 +2,10 @@
 # Lanza el wallpaper animado limitando FPS (menos GPU/temperatura).
 # Opcional: requiere linux-wallpaperengine y que el wallpaper esté descargado
 # (Steam Workshop). Si algo falta, no hace nada y Hyprland sigue normal.
-# Ajustes en local.conf, p. ej.:
-#   env = WALLPAPER_ID,3725142524
-#   env = WALLPAPER_FPS,24
-#   env = WALLPAPER_SCREEN,eDP-1      (si no se define, usa todos los monitores)
+# Ajustes en local.lua, p. ej.:
+#   hl.env("WALLPAPER_ID", "3725142524")
+#   hl.env("WALLPAPER_FPS", "24")
+#   hl.env("WALLPAPER_SCREEN", "eDP-1")   (si no se define, usa todos los monitores)
 set -u
 
 WALLPAPER_ID="${WALLPAPER_ID:-3725142524}"

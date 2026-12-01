@@ -1,0 +1,57 @@
+* {
+    border: none;
+    border-radius: 10px;
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background-color: rgba(30, 30, 46, 0.8);
+    border-bottom: 2px solid #89b4fa;
+    color: #cdd6f4;
+}
+
+#workspaces button {
+    padding: 0 10px;
+    background: transparent;
+    color: #cdd6f4;
+}
+
+#workspaces button:hover {
+    background: #45475a;
+}
+
+#workspaces button.active {
+    background: #89b4fa;
+    color: #11111b;
+}
+
+#workspaces button.urgent {
+    background: #f38ba8;
+    color: #11111b;
+}
+
+/* Bloques con fondo gris oscuro */
+#clock, #battery, #bluetooth, #cpu, #memory, #disk, #temperature, #network,
+#pulseaudio, #power-profiles-daemon, #custom-updates, #custom-power, #tray {
+    padding: 0 10px;
+    margin: 4px 4px;
+    background-color: #313244;
+    color: #cdd6f4;
+}
+
+/* Estados */
+#battery.warning:not(.charging)  { color: #f9e2af; }
+#battery.critical:not(.charging) { color: #f38ba8; }
+#battery.charging, #battery.plugged { color: #a6e3a1; }
+#temperature.critical { color: #f38ba8; }
+#network.disconnected { color: #f38ba8; }
+#pulseaudio.muted { color: #6c7086; }
+#power-profiles-daemon.performance { color: #f38ba8; }
+#power-profiles-daemon.power-saver { color: #a6e3a1; }
+
+#custom-power {
+    color: #f38ba8; /* Rojo de Catppuccin Mocha */
+    font-size: 14px;
+}

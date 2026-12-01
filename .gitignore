@@ -1,0 +1,7 @@
+# Ajustes locales de cada máquina
+hypr/.config/hypr/local.conf
+
+# Basura
+*.bak
+*~
+.DS_Store

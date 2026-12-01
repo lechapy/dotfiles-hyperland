@@ -5,7 +5,7 @@
     "spacing": 10,
     "modules-left": ["hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/updates", "custom/power_profile", "battery", "network", "cpu", "temperature", "custom/gpu", "memory", "pulseaudio", "bluetooth", "tray", "custom/power"],
+    "modules-right": ["custom/updates", "power-profiles-daemon", "battery", "network", "cpu", "temperature", "memory", "pulseaudio", "bluetooth", "tray", "custom/power"],
     
     "hyprland/workspaces": {
         "format": "{name}",
@@ -18,24 +18,21 @@
     
     "cpu": {
         "format": " {usage}%",
-        "interval": 2
+        "interval": 5
     },
 
+    // Si marca una temperatura rara, apunta al sensor del CPU:
+    //   for d in /sys/class/hwmon/hwmon*; do echo $d $(cat $d/name); done
+    // y agrega: "hwmon-path": "/sys/class/hwmon/hwmonN/tempM_input"
     "temperature": {
         "critical-threshold": 80,
         "format": "({temperatureC}°C)",
-        "interval": 2
-    },
-    
-    "custom/gpu": {
-        "exec": "nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits | awk -F', ' '{print \"󰢮 \" $1 \"% (\" $2 \"°C)\"}'",
-        "interval": 2,
-        "format": "{}"
+        "interval": 5
     },
     
     "memory": {
         "format": " {percentage}%",
-        "interval": 2
+        "interval": 5
     },
     
     "network": {
@@ -70,20 +67,26 @@
     },
     
     "custom/updates": {
-        "exec": "echo \"$(checkupdates | wc -l) + $(yay -Qum | wc -l)\" | bc",
-        "interval": 300,
+        "exec": "$HOME/.config/waybar/scripts/updates.sh",
+        "interval": 3600,
         "format": "󰚰 {}",
-        "tooltip": true
+        "tooltip": false
     },
     
-    "custom/power_profile": {
-        "exec": "powerprofilesctl get | sed 's/performance/Heavy Duty/; s/balanced/Normal/; s/power-saver/Ahorro/'",
-        "interval": 2,
-        "format": " {}",
-        "on-click": "powerprofilesctl set performance",
-        "on-click-right": "powerprofilesctl set power-saver",
-        "on-click-middle": "powerprofilesctl set balanced",
-        "tooltip": true
+    "power-profiles-daemon": {
+        "format": "{icon} {profile}",
+        "tooltip": true,
+        "format-icons": {
+            "default": "",
+            "performance": "",
+            "balanced": "",
+            "power-saver": ""
+        }
+    },
+
+    "hyprland/window": {
+        "max-length": 40,
+        "separate-outputs": true
     },
 
     "tray": {

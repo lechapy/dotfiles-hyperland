@@ -1,0 +1,5 @@
+# Paquetes opcionales (se instalan con: ./install.sh --with-optional).
+# Si fallan, el escritorio funciona igual.
+
+# Wallpaper animado (AUR, compila desde fuente: tarda y puede fallar)
+linux-wallpaperengine-git

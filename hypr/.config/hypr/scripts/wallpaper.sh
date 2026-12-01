@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # Lanza el wallpaper animado limitando FPS (menos GPU/temperatura).
-# Se puede ajustar con variables en local.conf, p. ej.:
+# Opcional: requiere linux-wallpaperengine y que el wallpaper esté descargado
+# (Steam Workshop). Si algo falta, no hace nada y Hyprland sigue normal.
+# Ajustes en local.conf, p. ej.:
 #   env = WALLPAPER_ID,3725142524
 #   env = WALLPAPER_FPS,24
-#   env = WALLPAPER_SCREEN,eDP-1
+#   env = WALLPAPER_SCREEN,eDP-1      (si no se define, usa todos los monitores)
 set -u
 
 WALLPAPER_ID="${WALLPAPER_ID:-3725142524}"
-WALLPAPER_SCREEN="${WALLPAPER_SCREEN:-eDP-1}"
 WALLPAPER_FPS="${WALLPAPER_FPS:-30}"
 
-if ! command -v linux-wallpaperengine >/dev/null 2>&1; then
-    echo "wallpaper.sh: linux-wallpaperengine no está instalado, se omite." >&2
-    exit 0
+command -v linux-wallpaperengine >/dev/null 2>&1 || exit 0
+
+if [[ -n "${WALLPAPER_SCREEN:-}" ]]; then
+    screens=("$WALLPAPER_SCREEN")
+else
+    mapfile -t screens < <(hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}')
 fi
+[[ ${#screens[@]} -gt 0 ]] || exit 0
+
+args=(--silent --fps "$WALLPAPER_FPS")
+for s in "${screens[@]}"; do args+=(--screen-root "$s"); done
 
 pkill -x linux-wallpaperengine 2>/dev/null || true
-exec linux-wallpaperengine --silent --fps "$WALLPAPER_FPS" \
-    --screen-root "$WALLPAPER_SCREEN" "$WALLPAPER_ID"
+exec linux-wallpaperengine "${args[@]}" "$WALLPAPER_ID"

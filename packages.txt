@@ -1,6 +1,7 @@
 # Paquetes necesarios. install.sh intenta primero pacman y luego yay (AUR).
 # Formato: un paquete por línea; "a|b" = probar a y, si no existe, b.
-# Se asume que el driver NVIDIA ya está instalado (nvidia / nvidia-open, etc.).
+# Los paquetes específicos de GPU NVIDIA y los opcionales se manejan aparte
+# (ver install.sh y packages-optional.txt).
 
 # --- Base ---
 git
@@ -9,6 +10,7 @@ base-devel
 
 # --- Hyprland y sesión ---
 hyprland
+xorg-xwayland
 hypridle
 hyprlock
 xdg-desktop-portal-hyprland
@@ -18,6 +20,7 @@ qt6ct
 nwg-displays
 wlogout
 hyprshot
+mako
 
 # --- Barra, lanzador y utilidades ---
 waybar
@@ -38,16 +41,12 @@ pipewire
 pipewire-pulse
 wireplumber
 pavucontrol
+networkmanager
 nm-connection-editor
+bluez
+bluez-utils
 blueman
 power-profiles-daemon
 
 # --- Fuentes ---
 ttf-jetbrains-mono-nerd
-
-# --- GPU híbrida (opcional pero recomendado) ---
-nvidia-prime
-nvtop
-
-# --- Wallpaper animado (opcional; AUR) ---
-linux-wallpaperengine-git

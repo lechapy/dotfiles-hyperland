@@ -1,11 +1,12 @@
 # Dotfiles: Hyprland + Waybar (Arch Linux)
 
-Configuración de mi entorno de escritorio en Arch: **Hyprland**, **Waybar**, **hypridle/hyprlock**, **rofi** y **swayosd**.
-Pensada para una laptop híbrida (iGPU AMD + dGPU NVIDIA), priorizando estabilidad, temperatura baja y que sea fácil de clonar.
+Configuración de mi entorno en Arch: **Hyprland**, **Waybar**, **hypridle/hyprlock**, **rofi**, **mako** y **swayosd**.
+Pensada para clonar y usar en cualquier PC (laptop híbrida, solo AMD/Intel o solo NVIDIA): el instalador detecta la GPU y ajusta lo necesario.
 
-## Instalación rápida
+## Instalación en un Arch nuevo
 
-En un Arch recién instalado (con el driver NVIDIA ya puesto y el sistema actualizado con `sudo pacman -Syu`):
+Requisitos: Arch con red, un usuario normal con `sudo` y `git`
+(con `archinstall` basta el perfil mínimo; marca "NetworkManager" y tu usuario como sudo).
 
 ```bash
 sudo pacman -S --needed git
@@ -16,34 +17,63 @@ cd ~/dotfiles-hyperland
 
 El script:
 
-1. Instala los paquetes de [`packages.txt`](packages.txt) (pacman y, si hace falta, AUR con `yay`).
-2. Respalda tu configuración previa en `~/.config-backup/<fecha>/`.
-3. Enlaza la configuración con **GNU Stow** (symlinks, así lo que editas en `~/.config` ya es el repo).
-4. Habilita `power-profiles-daemon`.
+1. Actualiza el sistema (`pacman -Syu`) e instala los paquetes de [`packages.txt`](packages.txt) (pacman y, si hace falta, AUR con `yay`).
+2. Detecta tu GPU: en laptops híbridas instala `nvidia-prime`; en PCs solo-NVIDIA agrega a `local.conf` las variables de entorno que Hyprland necesita.
+3. Respalda tu configuración previa en `~/.config-backup/<fecha>/` y enlaza la nueva con **GNU Stow**.
+4. Habilita `power-profiles-daemon` y `bluetooth`, y te agrega al grupo `video` (para el brillo).
+5. Verifica la configuración con `Hyprland --verify-config` si está instalado.
 
-Opciones: `./install.sh --no-packages` (solo enlazar) y `./install.sh --no-services`.
+Opciones:
+
+| Opción | Qué hace |
+|---|---|
+| `--no-packages` | Solo enlaza la configuración (sirve en cualquier distro; necesitas `stow`) |
+| `--no-services` | No habilita servicios ni toca grupos |
+| `--with-optional` | Instala también [`packages-optional.txt`](packages-optional.txt) (wallpaper animado, AUR) |
+
+> **Driver NVIDIA:** el script no lo instala por ti (depende de tu GPU y kernel). Si detecta NVIDIA sin driver, te avisa.
+> En RTX 20xx en adelante: `sudo pacman -S nvidia-open nvidia-utils` (con kernel no estándar: `nvidia-open-dkms`).
 
 > El repo debe quedarse donde lo clonaste: `~/.config/hypr` y `~/.config/waybar` son enlaces hacia él.
+
+## Primer inicio
+
+Arch no trae gestor de sesión. Reinicia, entra en la TTY1 con tu usuario y ejecuta:
+
+```bash
+Hyprland
+```
+
+Para que arranque solo al iniciar sesión en la TTY1, agrega esto a `~/.bash_profile` (o `~/.zprofile`):
+
+```bash
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    exec Hyprland
+fi
+```
+
+Si aparece una barra roja con un error, ejecuta `hyprctl reload` y revisa el mensaje; si no puedes arrancar, mira `hyprctl rollinglog`.
 
 ## Estructura
 
 ```
 .
-├── install.sh            # instalador (paquetes + stow + respaldo)
-├── dotsync.sh            # commit + push rápido
-├── packages.txt          # lista de paquetes (pacman/AUR)
+├── install.sh              # instalador (paquetes + GPU + stow + respaldo)
+├── dotsync.sh              # commit + push rápido
+├── packages.txt            # paquetes (pacman/AUR)
+├── packages-optional.txt   # paquetes opcionales
 ├── hypr/.config/hypr/
-│   ├── hyprland.conf     # configuración principal
-│   ├── monitors.conf     # monitores (nwg-displays)
-│   ├── workspaces.conf   # workspaces (nwg-displays)
-│   ├── hypridle.conf     # brillo, bloqueo, apagar pantalla, suspender
-│   ├── hyprlock.conf     # pantalla de bloqueo
-│   ├── local.conf        # overrides de esta máquina (NO versionado)
+│   ├── hyprland.conf       # configuración principal
+│   ├── monitors.conf       # monitores (nwg-displays)
+│   ├── workspaces.conf     # workspaces (nwg-displays)
+│   ├── hypridle.conf       # brillo, bloqueo, apagar pantalla, suspender
+│   ├── hyprlock.conf       # pantalla de bloqueo
+│   ├── local.conf          # ajustes de ESTE PC (lo crea install.sh; NO versionado)
 │   └── scripts/wallpaper.sh
 └── waybar/.config/waybar/
     ├── config.jsonc
     ├── style.css
-    └── scripts/updates.sh
+    └── scripts/{updates,cpu-temp}.sh
 ```
 
 Cada carpeta de primer nivel (`hypr`, `waybar`) es un *paquete de Stow*: su contenido replica la ruta dentro de `$HOME`.
@@ -68,55 +98,46 @@ Para agregar otra app, crea `app/.config/app/...` y añade `app` a `STOW_PACKAGE
 | `SUPER + click izq/der` | Mover / redimensionar ventana |
 | `Print` / `SHIFT + Print` | Captura de pantalla / región |
 
-## Ajustes por máquina
+## Ajustes por PC (`local.conf`)
 
-Todo lo que sea específico de un equipo va en `~/.config/hypr/local.conf` (está en `.gitignore`), por ejemplo:
+Lo específico de cada equipo va en `~/.config/hypr/local.conf` (en `.gitignore`). Ejemplos:
 
 ```ini
+input { kb_layout = us }          # el layout por defecto es latam
 env = WALLPAPER_ID,3725142524
 env = WALLPAPER_FPS,24
-env = WALLPAPER_SCREEN,eDP-1
 ```
 
-## GPU híbrida (NVIDIA + AMD)
+Si usas la configuración sin `install.sh`, crea ese archivo vacío (`touch ~/.config/hypr/local.conf`) o Hyprland mostrará un aviso por el archivo faltante.
 
-El escritorio corre en la iGPU para que la NVIDIA pueda dormirse (menos calor y más batería).
-No se fuerzan variables `nvidia` globales. Para usar la dGPU en un programa concreto:
+## GPU
 
-```bash
-prime-run <programa>          # Steam: prime-run %command%
-nvtop                         # ver uso de la GPU (no hay módulo de GPU en Waybar a propósito)
-```
+- **Híbrida (iGPU + NVIDIA):** el escritorio corre en la iGPU para que la NVIDIA pueda dormirse (menos calor y batería). Para usar la dGPU: `prime-run <programa>` (Steam: `prime-run %command%`).
+- **Solo AMD/Intel:** no se instala nada de NVIDIA.
+- **Solo NVIDIA:** `install.sh` agrega `LIBVA_DRIVER_NAME` y `__GLX_VENDOR_LIBRARY_NAME` a `local.conf`.
+- Para ver el uso de la GPU: `nvtop` (no hay módulo de GPU en Waybar a propósito: `nvidia-smi` despertaría la dGPU).
 
 ## Solución de problemas
 
-**Hyprland o Waybar no cargan / aparece una barra roja de error**
-`hyprctl reload` y revisa el mensaje; los logs están en `$XDG_RUNTIME_DIR/hypr/` (o `hyprctl rollinglog`).
-Waybar a mano: `waybar` en una terminal muestra el error del módulo.
+**Un paquete falla al instalar:** `install.sh` lista al final los que no pudo instalar. Instálalos a mano (`yay -S paquete`) y agrégalos a `packages.txt`.
 
-**Waybar no muestra la temperatura correcta**
-Busca el sensor del CPU y apúntalo en `config.jsonc`:
-
-```bash
-for d in /sys/class/hwmon/hwmon*; do echo "$d $(cat $d/name)"; done
-```
-y agrega `"hwmon-path": "/sys/class/hwmon/hwmonN/tempM_input"` al módulo `temperature`.
-
-**Stow reporta conflictos**
-`install.sh` ya respalda lo existente. Si lo haces a mano: mueve o borra el archivo en conflicto y ejecuta
+**Stow reporta conflictos:** `install.sh` ya respalda lo existente. A mano: mueve o borra el archivo en conflicto y ejecuta
 `stow -d ~/dotfiles-hyperland -t ~ -R hypr waybar`.
 
-**Falta un paquete**
-`install.sh` lista al final los que no pudo instalar. Instálalos a mano (`yay -S paquete`) y agrégalos a `packages.txt`.
+**Waybar no muestra la temperatura:** el módulo `custom/cpu-temp` lee `k10temp` (AMD) o `coretemp` (Intel); si tu CPU usa otro sensor, agrégalo en `waybar/.config/waybar/scripts/cpu-temp.sh`.
 
-**El wallpaper animado no aparece**
-`linux-wallpaperengine` necesita Steam Workshop con el wallpaper descargado. Revisa `WALLPAPER_ID` en `local.conf`.
+**Sin notificaciones:** debe estar corriendo `mako` (se inicia con Hyprland).
+
+**El wallpaper animado no aparece:** es opcional. Instala con `./install.sh --with-optional`, descarga el wallpaper por Steam Workshop y revisa `WALLPAPER_ID` en `local.conf`. Mientras tanto se ve un fondo sólido.
+
+**No tengo red tras instalar Arch:** `sudo systemctl enable --now NetworkManager`, luego `nmtui`.
 
 ## Guardar cambios (backup)
 
 ```bash
 ~/dotfiles-hyperland/dotsync.sh "mensaje opcional"
 ```
+
 Hace `git add -A`, commit (con fecha si no das mensaje) y `push`. Alias sugerido:
 
 ```bash
@@ -125,14 +146,14 @@ alias syncbackup='~/dotfiles-hyperland/dotsync.sh'
 
 ### Autenticación con GitHub
 
-No guardes tokens dentro de la URL del remote (quedan en texto plano en `.git/config`). Usa SSH:
+No guardes tokens en la URL del remote (quedan en texto plano en `.git/config`). Usa SSH:
 
 ```bash
 ssh-keygen -t ed25519 -C "tu@correo"
 # agrega ~/.ssh/id_ed25519.pub en GitHub > Settings > SSH keys
 git remote set-url origin git@github.com:lechapy/dotfiles-hyperland.git
 ```
-o `gh auth login`.
+o `gh auth login` (`sudo pacman -S github-cli`).
 
 ## Créditos
 

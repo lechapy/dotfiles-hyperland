@@ -5,7 +5,7 @@
     "spacing": 10,
     "modules-left": ["hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/updates", "power-profiles-daemon", "battery", "network", "cpu", "temperature", "memory", "pulseaudio", "bluetooth", "tray", "custom/power"],
+    "modules-right": ["custom/updates", "power-profiles-daemon", "battery", "network", "cpu", "custom/cpu-temp", "memory", "pulseaudio", "bluetooth", "tray", "custom/power"],
     
     "hyprland/workspaces": {
         "format": "{name}",
@@ -21,14 +21,14 @@
         "interval": 5
     },
 
-    // Si marca una temperatura rara, apunta al sensor del CPU:
-    //   for d in /sys/class/hwmon/hwmon*; do echo $d $(cat $d/name); done
-    // y agrega: "hwmon-path": "/sys/class/hwmon/hwmonN/tempM_input"
-    "temperature": {
-        "critical-threshold": 80,
-        "format": "({temperatureC}°C)",
-        "interval": 5
+    "custom/cpu-temp": {
+        "exec": "$HOME/.config/waybar/scripts/cpu-temp.sh",
+        "return-type": "json",
+        "interval": 5,
+        "format": "{}",
+        "tooltip": false
     },
+
     
     "memory": {
         "format": " {percentage}%",

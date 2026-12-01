@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Instalador de dotfiles (Arch Linux + Hyprland).
-# Uso: ./install.sh [--no-packages] [--no-services] [-h]
+# Uso: ./install.sh [opciones]   (ver --help)
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STOW_PACKAGES=(hypr waybar)
+HYPR_DIR="$REPO_DIR/hypr/.config/hypr"
 BACKUP_DIR="$HOME/.config-backup/$(date +%Y%m%d-%H%M%S)"
 DO_PACKAGES=1
 DO_SERVICES=1
+DO_OPTIONAL=0
 FAILED=()
+HAS_NVIDIA=0
+HAS_OTHER_GPU=0
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*" >&2; }
@@ -17,23 +21,55 @@ die()  { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
 usage() {
     cat <<USAGE
 Uso: ./install.sh [opciones]
-  --no-packages   no instalar paquetes (solo enlazar configuración)
-  --no-services   no habilitar servicios de systemd
-  -h, --help      mostrar esta ayuda
+  --no-packages    no instalar paquetes (solo enlazar configuración)
+  --no-services    no habilitar servicios ni tocar grupos de usuario
+  --with-optional  instalar también packages-optional.txt (wallpaper animado)
+  -h, --help       mostrar esta ayuda
 USAGE
 }
 
 for arg in "$@"; do
     case "$arg" in
-        --no-packages) DO_PACKAGES=0 ;;
-        --no-services) DO_SERVICES=0 ;;
+        --no-packages)   DO_PACKAGES=0 ;;
+        --no-services)   DO_SERVICES=0 ;;
+        --with-optional) DO_OPTIONAL=1 ;;
         -h|--help) usage; exit 0 ;;
         *) usage; die "Opción desconocida: $arg" ;;
     esac
 done
 
-[[ $EUID -ne 0 ]] || die "No ejecutes este script como root (usa tu usuario normal)."
-[[ -f /etc/arch-release ]] || warn "No parece Arch Linux; la instalación de paquetes puede fallar."
+# --------------------------------------------------------------- chequeos ---
+preflight() {
+    [[ $EUID -ne 0 ]] || die "No ejecutes este script como root (usa tu usuario normal con sudo)."
+    if [[ $DO_PACKAGES -eq 1 ]]; then
+        command -v pacman &>/dev/null \
+            || die "No se encontró pacman: este instalador de paquetes es solo para Arch. En otra distro usa --no-packages."
+    fi
+    if [[ $DO_PACKAGES -eq 1 || $DO_SERVICES -eq 1 ]]; then
+        command -v sudo &>/dev/null \
+            || die "sudo no está instalado. Instálalo como root (pacman -S sudo) y agrega tu usuario al grupo wheel."
+    fi
+}
+
+# Detecta GPUs leyendo sysfs (sin depender de lspci). DRM_ROOT existe para poder probarlo.
+detect_gpus() {
+    local f vendor
+    for f in "${DRM_ROOT:-/sys/class/drm}"/card?/device/vendor; do
+        [[ -r "$f" ]] || continue
+        vendor="$(<"$f")"
+        case "$vendor" in
+            0x10de) HAS_NVIDIA=1 ;;
+            *)      HAS_OTHER_GPU=1 ;;
+        esac
+    done
+    if [[ $HAS_NVIDIA -eq 1 && $HAS_OTHER_GPU -eq 1 ]]; then
+        log "GPU detectada: híbrida (NVIDIA + otra). El escritorio usará la iGPU."
+    elif [[ $HAS_NVIDIA -eq 1 ]]; then
+        log "GPU detectada: solo NVIDIA."
+    else
+        log "GPU detectada: sin NVIDIA."
+    fi
+}
 
 # ---------------------------------------------------------------- paquetes ---
 install_one() {
@@ -58,13 +94,9 @@ bootstrap_yay() {
     rm -rf "$tmp"
 }
 
-install_packages() {
-    log "Instalando paquetes base (git, stow, base-devel)..."
-    sudo pacman -S --needed --noconfirm git stow base-devel
-    bootstrap_yay
-
-    log "Instalando paquetes de packages.txt..."
-    local line alt ok
+install_list() {
+    local file="$1" line alt ok
+    local -a alts
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%%#*}"; line="${line//[[:space:]]/}"
         [[ -z "$line" ]] && continue
@@ -74,7 +106,34 @@ install_packages() {
             if install_one "$alt"; then ok=1; break; fi
         done
         [[ $ok -eq 1 ]] || FAILED+=("$line")
-    done < "$REPO_DIR/packages.txt"
+    done < "$file"
+}
+
+install_packages() {
+    log "Actualizando el sistema (pacman -Syu) para evitar actualizaciones parciales..."
+    sudo pacman -Syu --noconfirm
+    log "Instalando paquetes base (git, stow, base-devel)..."
+    sudo pacman -S --needed --noconfirm git stow base-devel
+    bootstrap_yay
+
+    log "Instalando paquetes de packages.txt..."
+    install_list "$REPO_DIR/packages.txt"
+
+    if [[ $HAS_NVIDIA -eq 1 ]]; then
+        log "Instalando utilidades para NVIDIA..."
+        install_list <(printf 'nvtop\n')
+        # prime-run solo tiene sentido en laptops híbridas.
+        [[ $HAS_OTHER_GPU -eq 1 ]] && install_list <(printf 'nvidia-prime\n')
+        pacman -Qq nvidia-utils &>/dev/null || warn \
+"No se detectó el driver NVIDIA. Instálalo antes de iniciar Hyprland:
+    sudo pacman -S nvidia-open nvidia-utils     (GPUs RTX 20xx en adelante; con otro kernel: nvidia-open-dkms)
+  Más info: wiki.archlinux.org/title/NVIDIA y wiki.hypr.land (sección NVIDIA)."
+    fi
+
+    if [[ $DO_OPTIONAL -eq 1 ]]; then
+        log "Instalando paquetes opcionales..."
+        install_list "$REPO_DIR/packages-optional.txt"
+    fi
 }
 
 # ------------------------------------------------------------ enlazar conf ---
@@ -91,12 +150,31 @@ backup_existing() {
     mv "$target" "$BACKUP_DIR/"
 }
 
+# local.conf: ajustes propios de este PC (no versionado). Se crea una vez.
+setup_local_conf() {
+    local f="$HYPR_DIR/local.conf"
+    [[ -e "$f" ]] || cat > "$f" <<'LOCAL'
+# Ajustes de ESTE PC (no se sube a git). Ejemplos:
+#   env = WALLPAPER_ID,3725142524
+#   env = WALLPAPER_FPS,24
+#   input { kb_layout = us }
+LOCAL
+    # PC solo con NVIDIA (sin iGPU): Hyprland necesita estas variables.
+    if [[ $HAS_NVIDIA -eq 1 && $HAS_OTHER_GPU -eq 0 ]] && ! grep -q "NVIDIA-only" "$f"; then
+        log "PC solo-NVIDIA: agregando variables de entorno a local.conf"
+        cat >> "$f" <<'NV'
+
+# --- NVIDIA-only (generado por install.sh: este PC no tiene iGPU) ---
+env = LIBVA_DRIVER_NAME,nvidia
+env = __GLX_VENDOR_LIBRARY_NAME,nvidia
+NV
+    fi
+}
+
 link_configs() {
     command -v stow &>/dev/null || die "stow no está instalado (ejecuta sin --no-packages o instálalo)."
     mkdir -p "$HOME/.config"
-
-    # Archivo local (no versionado) para ajustes propios de cada máquina.
-    touch "$REPO_DIR/hypr/.config/hypr/local.conf"
+    setup_local_conf
 
     # Scripts ejecutables.
     find "$REPO_DIR" -path "$REPO_DIR/.git" -prune -o -type f -name '*.sh' -exec chmod +x {} +
@@ -109,17 +187,36 @@ link_configs() {
     done
 }
 
-enable_services() {
-    log "Habilitando servicios (power-profiles-daemon)..."
-    sudo systemctl enable --now power-profiles-daemon.service \
-        || warn "No se pudo habilitar power-profiles-daemon."
+system_setup() {
+    local svc
+    for svc in power-profiles-daemon bluetooth; do
+        log "Habilitando servicio $svc..."
+        sudo systemctl enable --now "$svc.service" || warn "No se pudo habilitar $svc."
+    done
+    # brightnessctl necesita el grupo video en algunos equipos.
+    if ! id -nG "$USER" | tr ' ' '\n' | grep -qx video; then
+        log "Agregando $USER al grupo video (requiere cerrar sesión para aplicarse)..."
+        sudo usermod -aG video "$USER" || warn "No se pudo agregar al grupo video."
+    fi
+}
+
+verify_config() {
+    local bin=""
+    bin="$(command -v Hyprland || command -v hyprland || true)"
+    [[ -n "$bin" ]] || return 0
+    log "Verificando la configuración de Hyprland..."
+    "$bin" --verify-config -c "$HOME/.config/hypr/hyprland.conf" \
+        || warn "Hyprland reportó problemas en la configuración (revisa el mensaje de arriba)."
 }
 
 # -------------------------------------------------------------------- main ---
 log "Instalando dotfiles desde $REPO_DIR"
+preflight
+detect_gpus
 [[ $DO_PACKAGES -eq 1 ]] && install_packages
 link_configs
-[[ $DO_SERVICES -eq 1 ]] && enable_services
+[[ $DO_SERVICES -eq 1 ]] && system_setup
+verify_config
 
 echo
 if [[ ${#FAILED[@]} -gt 0 ]]; then
@@ -127,4 +224,4 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
     printf '    - %s\n' "${FAILED[@]}" >&2
 fi
 [[ -d "$BACKUP_DIR" ]] && log "Tus configuraciones anteriores quedaron en $BACKUP_DIR"
-log "Listo. Reinicia sesión o ejecuta 'hyprctl reload'."
+log "Listo. Inicia Hyprland desde una TTY con el comando: Hyprland"

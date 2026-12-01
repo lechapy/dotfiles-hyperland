@@ -33,7 +33,7 @@ window#waybar {
 }
 
 /* Bloques con fondo gris oscuro */
-#clock, #battery, #bluetooth, #cpu, #memory, #disk, #temperature, #network,
+#clock, #battery, #bluetooth, #cpu, #memory, #disk, #custom-cpu-temp, #network,
 #pulseaudio, #power-profiles-daemon, #custom-updates, #custom-power, #tray {
     padding: 0 10px;
     margin: 4px 4px;
@@ -45,7 +45,7 @@ window#waybar {
 #battery.warning:not(.charging)  { color: #f9e2af; }
 #battery.critical:not(.charging) { color: #f38ba8; }
 #battery.charging, #battery.plugged { color: #a6e3a1; }
-#temperature.critical { color: #f38ba8; }
+#custom-cpu-temp.critical { color: #f38ba8; }
 #network.disconnected { color: #f38ba8; }
 #pulseaudio.muted { color: #6c7086; }
 #power-profiles-daemon.performance { color: #f38ba8; }

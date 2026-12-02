@@ -2,7 +2,7 @@
 # Guarda y sube los cambios del repo a GitHub.
 # Uso: ./dotsync.sh ["mensaje opcional"]
 # Alias sugerido (en ~/.zshrc o ~/.bashrc):
-#   alias syncbackup='~/dotfiles-hyperland/dotsync.sh'
+#   alias syncbackup='~/Informatica/dotfiles-hyperland/dotsync.sh'
 set -euo pipefail
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 

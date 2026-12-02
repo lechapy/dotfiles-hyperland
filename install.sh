@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PACKAGES=(hypr waybar matugen rofi kitty wlogout fastfetch bash starship tmux nvim)
+STOW_PACKAGES=(hypr waybar matugen rofi kitty wlogout fastfetch bash starship tmux nvim yazi)
 HYPR_DIR="$REPO_DIR/hypr/.config/hypr"
 BACKUP_DIR="$HOME/.config-backup/$(date +%Y%m%d-%H%M%S)"
 DO_PACKAGES=1

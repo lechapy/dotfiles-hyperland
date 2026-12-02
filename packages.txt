@@ -64,3 +64,15 @@ ttf-jetbrains-mono-nerd
 inter-font
 noto-fonts
 noto-fonts-emoji
+
+# --- Tema completo (Qt/Dolphin, herramientas de terminal) ---
+breeze
+qt6ct
+ffmpegthumbs
+kdegraphics-thumbnailers
+archlinux-xdg-menu
+yazi
+cava
+btop
+alsa-utils
+resvg

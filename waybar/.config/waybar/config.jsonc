@@ -2,24 +2,30 @@
 {
     "layer": "top",
     "position": "top",
-    "height": 30,
+    "height": 32,
     "margin-top": 8,
-    "margin-left": 14,
-    "margin-right": 14,
+    "margin-left": 12,
+    "margin-right": 12,
     "spacing": 0,
 
-    "modules-left":   ["group/stats"],
-    "modules-center": ["hyprland/workspaces", "clock"],
-    "modules-right":  ["mpris", "group/system", "tray", "custom/power"],
+    "modules-left":   ["custom/launcher", "group/stats"],
+    "modules-center": ["hyprland/workspaces"],
+    "modules-right":  ["mpris", "group/system", "clock", "tray", "custom/power"],
 
     // ---------------------------------------------------------------- izquierda
+    "custom/launcher": {
+        "format": "󰣇",
+        "tooltip": false,
+        "on-click": "pkill -x rofi || rofi -show drun"
+    },
+
     "group/stats": {
         "orientation": "horizontal",
-        "modules": ["cpu", "custom/gpu", "memory", "custom/cpu-temp"]
+        "modules": ["cpu", "custom/gpu", "memory", "custom/cpu-temp", "custom/fans"]
     },
 
     "cpu": {
-        "format": "CPU {usage}%",
+        "format": "󰻠  {usage}%",
         "interval": 3,
         "on-click": "kitty -e btop || kitty -e top"
     },
@@ -28,11 +34,11 @@
         "exec": "$HOME/.config/waybar/scripts/gpu.sh",
         "return-type": "json",
         "interval": 3,
-        "format": "{}"
+        "format": "󰢮  {}"
     },
 
     "memory": {
-        "format": "RAM {percentage}%",
+        "format": "󰍛  {percentage}%",
         "interval": 5,
         "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
     },
@@ -41,38 +47,41 @@
         "exec": "$HOME/.config/waybar/scripts/cpu-temp.sh",
         "return-type": "json",
         "interval": 5,
-        "format": "{}",
+        "format": "󰔏  {}",
         "tooltip": false
+    },
+
+    "custom/fans": {
+        "exec": "$HOME/.config/waybar/scripts/fans.sh",
+        "return-type": "json",
+        "interval": 3,
+        "format": "󰈐  {}"
+    },
+
+    "hyprland/window": {
+        "format": "{}",
+        "max-length": 40,
+        "separate-outputs": true,
+        "rewrite": { "": "" }
     },
 
     // ------------------------------------------------------------------- centro
     "hyprland/workspaces": {
         "format": "{icon}",
         "on-click": "activate",
+        "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+        "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
         "persistent-workspaces": { "*": 5 },
-        "format-icons": {
-            "active":  "\uf111",
-            "default": "\uf10c",
-            "empty":   "\uf10c"
-        }
-    },
-
-    "clock": {
-        "format": "{:%a %d %b   %H:%M}",
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "calendar": {
-            "mode": "month",
-            "format": { "today": "<b><u>{}</u></b>" }
-        }
+        "format-icons": { "default": "" }
     },
 
     // ------------------------------------------------------------------ derecha
     "mpris": {
-        "format": "{status_icon}  {title} · {artist}",
-        "format-paused": "{status_icon}  {title} · {artist}",
-        "status-icons": { "playing": "\uf04b", "paused": "\uf04c" },
-        "title-len": 28,
-        "artist-len": 18,
+        "format": "{status_icon}  {title}",
+        "format-paused": "{status_icon}  {title}",
+        "status-icons": { "playing": "󰎈", "paused": "󰏤" },
+        "title-len": 26,
+        "tooltip-format": "{title} · {artist}",
         "on-click": "playerctl play-pause",
         "on-scroll-up": "playerctl next",
         "on-scroll-down": "playerctl previous"
@@ -80,7 +89,16 @@
 
     "group/system": {
         "orientation": "horizontal",
-        "modules": ["custom/updates", "pulseaudio", "network", "bluetooth", "power-profiles-daemon", "battery"]
+        "modules": ["custom/updates", "custom/cafeina", "pulseaudio", "network", "bluetooth", "custom/modo", "battery"]
+    },
+
+    "custom/cafeina": {
+        "exec": "$HOME/.config/waybar/scripts/cafeina.sh",
+        "return-type": "json",
+        "interval": 10,
+        "signal": 9,
+        "format": "{}",
+        "on-click": "$HOME/.config/waybar/scripts/cafeina.sh toggle"
     },
 
     "custom/updates": {
@@ -92,9 +110,12 @@
     },
 
     "pulseaudio": {
-        "format": "{icon} {volume}%",
-        "format-muted": "󰝟 mute",
+        "format": "{icon}  {volume}%{format_source}",
+        "format-muted": "󰝟{format_source}",
+        "format-source": "",
+        "format-source-muted": "  󰍭",
         "format-icons": { "default": ["󰕿", "󰖀", "󰕾"], "headphone": "󰋋" },
+        "scroll-step": 5,
         "on-click": "pavucontrol",
         "on-click-right": "swayosd-client --output-volume mute-toggle"
     },
@@ -113,30 +134,39 @@
         "format": "󰂯",
         "format-off": "󰂲",
         "format-disabled": "",
-        "format-connected": "󰂱 {num_connections}",
+        "format-connected": "󰂱",
         "tooltip-format-connected": "{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}",
         "on-click": "blueman-manager"
     },
 
-    "power-profiles-daemon": {
-        "format": "{icon}",
-        "tooltip-format": "Perfil: {profile}",
-        "format-icons": {
-            "default": "\uf24e",
-            "performance": "\uf0e7",
-            "balanced": "\uf24e",
-            "power-saver": "\uf06c"
-        }
+    "custom/modo": {
+        "exec": "$HOME/.config/waybar/scripts/modo.sh",
+        "return-type": "json",
+        "interval": 10,
+        "signal": 10,
+        "on-click": "$HOME/.config/waybar/scripts/modo.sh ciclo",
+        "on-scroll-up": "$HOME/.config/waybar/scripts/modo.sh subir",
+        "on-scroll-down": "$HOME/.config/waybar/scripts/modo.sh bajar"
     },
 
     "battery": {
         "states": { "warning": 30, "critical": 15 },
-        "format": "{icon} {capacity}%",
-        "format-charging": "󰂄 {capacity}%",
-        "format-plugged": "󰚥 {capacity}%",
+        "format": "{icon}  {capacity}%",
+        "format-charging": "󰂄  {capacity}%",
+        "format-plugged": "󰚥  {capacity}%",
         "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
         "tooltip-format": "{timeTo}"
+    },
+
+    "clock": {
+        "format": "{:%H:%M}",
+        "format-alt": "{:%A %d de %B}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": {
+            "mode": "month",
+            "format": { "today": "<b><u>{}</u></b>" }
+        }
     },
 
     "tray": {

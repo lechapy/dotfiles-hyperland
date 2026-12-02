@@ -1,5 +1,5 @@
 #
-# ~/.bashrc  (versionado en ~/dotfiles-hyperland/bash)
+# ~/.bashrc  (versionado en ~/Informatica/dotfiles-hyperland/bash)
 #
 
 # If not running interactively, don't do anything
@@ -71,3 +71,13 @@ if [[ $TERM == xterm-kitty && -z ${FASTFETCH_SHOWN:-} ]] && command -v fastfetch
     export FASTFETCH_SHOWN=1
     fastfetch
 fi
+
+# Yazi: `y` abre el gestor de archivos y al salir te deja en la carpeta donde estabas
+y() {
+    local tmp cwd
+    tmp="$(mktemp -t yazi-cwd.XXXXXX)"
+    yazi "$@" --cwd-file="$tmp"
+    cwd="$(command cat -- "$tmp")"
+    [[ -n "$cwd" && "$cwd" != "$PWD" ]] && builtin cd -- "$cwd"
+    rm -f -- "$tmp"
+}

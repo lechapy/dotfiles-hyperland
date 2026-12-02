@@ -21,12 +21,12 @@ configuration {
 }
 
 window {
-    width:            560px;
+    width:            580px;
     border:           1px;
     border-color:     @outline;
-    border-radius:    22px;
+    border-radius:    26px;
     background-color: @surface;
-    padding:          18px;
+    padding:          20px;
 }
 
 mainbox {
@@ -37,6 +37,8 @@ mainbox {
 inputbar {
     padding:          12px 18px;
     border-radius:    999px;
+    border:           1px;
+    border-color:     @outline;
     background-color: @surface-container;
     spacing:          12px;
     children:         [ prompt, entry ];
@@ -67,9 +69,23 @@ element {
     cursor:        pointer;
 }
 
+element normal.normal,
+element alternate.normal,
+element normal.active,
+element alternate.active,
+element normal.urgent,
+element alternate.urgent {
+    background-color: transparent;
+    text-color:       @on-surface;
+    border:           1px;
+    border-color:     transparent;
+}
+
 element selected.normal {
-    background-color: @primary;
-    text-color:       @on-primary;
+    background-color: @primary-glass;
+    text-color:       @on-surface;
+    border:           1px;
+    border-color:     @primary;
 }
 
 element-icon {

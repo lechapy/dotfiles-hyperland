@@ -30,6 +30,8 @@ local scripts     = "$HOME/.config/hypr/scripts"
 ---------------------
 
 hl.on("hyprland.start", function()
+    -- Login: SDDM entra solo (autologin) y lo primero es hyprlock, igual que SUPER+Escape
+    hl.exec_cmd("hyprlock")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     -- Fondo + colores (matugen) y luego waybar y mako, ya con sus colores
     hl.exec_cmd(scripts .. "/session.sh")
@@ -37,6 +39,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
     hl.exec_cmd("udiskie --tray")
     hl.exec_cmd("swayosd-server")
+    hl.exec_cmd(scripts .. "/micled.sh")
     hl.exec_cmd("batsignal -w 30 -c 10")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
@@ -55,6 +58,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- El tema GTK (adw-gtk3-dark), íconos y fuente se aplican con gsettings, no con GTK_THEME
 -- (GTK_THEME rompe las apps GTK4/libadwaita).
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+hl.env("XDG_MENU_PREFIX", "arch-")  -- Dolphin: menú "Abrir con" fuera de KDE
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 -- Video por hardware en la iGPU AMD (si no, Firefox despierta la NVIDIA para decodificar)
@@ -243,8 +247,8 @@ hl.bind(mainMod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })
 
 -- Capturas de pantalla
-hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m region"))
+hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/Pictures/Screenshots"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m region -o ~/Pictures/Screenshots"))
 
 -- Multimedia
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
@@ -259,6 +263,14 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 5%-"), { locke
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume raise"),       { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume lower"),       { locked = true, repeating = true })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"),  { locked = true })  -- F4
+hl.bind("XF86Launch6",          hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"),  { locked = true })  -- Fn+F4 en este Acer
+
+-- Modo avión (tecla con el avión): apaga/prende wifi y bluetooth y lo muestra en pantalla
+hl.bind("XF86RFKill", hl.dsp.exec_cmd(scripts .. "/avion.sh"), { locked = true })
+
+-- Tecla Copilot (manda SUPER+SHIFT+F23, keycode 201): abre Claude Code en kitty
+hl.bind(mainMod .. " + SHIFT + code:201", hl.dsp.exec_cmd("kitty --title 'Claude Code' -d ~ bash -ic 'claude; exec bash'"))
 
 ---------------------------------
 ---- REGLAS DE VENTANAS ---------
@@ -292,7 +304,7 @@ hl.window_rule({
 -- Desenfoque detrás de la barra, el lanzador, las notificaciones y el menú de energía.
 -- ignore_alpha: no desenfoca las zonas totalmente transparentes (entre píldoras).
 hl.layer_rule({ name = "blur-waybar",  match = { namespace = "^waybar$" },        blur = true, ignore_alpha = 0.1 })
-hl.layer_rule({ name = "blur-rofi",    match = { namespace = "^rofi$" },          blur = true, ignore_alpha = 0.1, dim_around = true })
+hl.layer_rule({ name = "blur-rofi",    match = { namespace = "^rofi$" },          blur = true, ignore_alpha = 0, dim_around = true })
 hl.layer_rule({ name = "blur-notify",  match = { namespace = "^notifications$" }, blur = true, ignore_alpha = 0.1 })
 hl.layer_rule({ name = "blur-wlogout", match = { namespace = "^logout_dialog$" }, blur = true })
 hl.layer_rule({ name = "anim-wlogout", match = { namespace = "^logout_dialog$" }, animation = "fade" })

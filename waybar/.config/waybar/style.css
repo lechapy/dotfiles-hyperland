@@ -1,10 +1,10 @@
-/* Barra transparente con píldoras flotantes. Colores: colors.css (matugen). */
+/* Barra flotante de píldoras con cristal. Colores: colors.css (matugen). */
 @import "colors.css";
 
 * {
     font-family: "JetBrainsMono Nerd Font", "Inter", sans-serif;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     border: none;
     border-radius: 0;
     min-height: 0;
@@ -17,93 +17,185 @@ window#waybar {
 }
 
 tooltip {
-    background: alpha(@surface, 0.92);
-    border: 1px solid alpha(@outline_variant, 0.8);
-    border-radius: 12px;
+    background: alpha(@surface, 0.95);
+    border: 1px solid alpha(@primary, 0.35);
+    border-radius: 14px;
 }
 tooltip label {
     color: @on_surface;
-    padding: 4px 6px;
+    padding: 6px 8px;
 }
 
-/* ---- Píldoras ---- */
+/* ---------------------------------------------------------------- Píldoras */
+#custom-launcher,
 #stats,
-#system,
+#window,
 #workspaces,
-#clock,
 #mpris,
+#system,
+#clock,
 #tray,
 #custom-power {
-    background: alpha(@surface, 0.55);
-    border: 1px solid alpha(@on_surface, 0.08);
+    background: alpha(@surface, 0.72);
+    border: 1px solid alpha(@primary, 0.14);
     border-radius: 999px;
     padding: 0 14px;
-    margin: 0 4px;
-    transition: background 200ms ease;
+    margin: 0 3px;
+    transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Elementos dentro de cada píldora */
+#custom-launcher:hover,
+#stats:hover,
+#mpris:hover,
+#system:hover,
+#clock:hover,
+#tray:hover {
+    background: alpha(@surface_container_high, 0.85);
+    border-color: alpha(@primary, 0.35);
+}
+
+/* Elementos dentro de cada grupo */
 #stats > widget > *,
 #system > widget > * {
     padding: 0 7px;
 }
+#stats > widget:first-child > *,
+#system > widget:first-child > * { padding-left: 2px; }
+#stats > widget:last-child > *,
+#system > widget:last-child > *  { padding-right: 2px; }
 
-/* ---- Workspaces ---- */
+/* ------------------------------------------------------------ Izquierda */
+#custom-launcher {
+    padding: 0 15px 0 12px;
+    font-size: 16px;
+    color: @on_primary;
+    background: alpha(@primary, 0.9);
+    border-color: transparent;
+}
+#custom-launcher:hover {
+    background: @primary;
+    color: @on_primary;
+}
+
+#cpu            { color: @primary; }
+#custom-gpu     { color: @secondary; }
+#memory         { color: @tertiary; }
+#custom-cpu-temp { color: @on_surface_variant; }
+#custom-cpu-temp.critical { color: @error; }
+
+#window {
+    color: alpha(@on_surface, 0.75);
+    font-weight: 600;
+}
+window#waybar.empty #window {
+    background: transparent;
+    border-color: transparent;
+    padding: 0;
+    margin: 0;
+}
+
+/* ------------------------------------------------- Workspaces: puntos → píldora */
 #workspaces {
     padding: 0 8px;
 }
 #workspaces button {
-    padding: 0 5px;
-    background: transparent;
-    color: alpha(@on_surface, 0.35);
-    font-size: 10px;
-    transition: color 200ms ease;
+    min-width: 8px;
+    margin: 11px 3px;
+    padding: 0;
+    border-radius: 999px;
+    background: alpha(@on_surface, 0.22);
+    color: transparent;
+    transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+#workspaces button label {
+    font-size: 0px;
+}
+#workspaces button:not(.empty) {
+    background: alpha(@on_surface, 0.55);
 }
 #workspaces button.active {
-    color: @primary;
+    min-width: 28px;
+    background: @primary;
 }
 #workspaces button:hover {
-    background: transparent;
-    color: @on_surface;
+    background: alpha(@primary, 0.6);
 }
 #workspaces button.urgent {
-    color: @error;
+    background: @error;
 }
 
-/* ---- Detalles ---- */
-#clock {
-    color: @on_surface;
-}
-
+/* --------------------------------------------------------------- Derecha */
 #mpris {
-    color: @on_surface_variant;
+    color: @tertiary;
 }
 #mpris.paused {
     color: alpha(@on_surface, 0.45);
 }
 
-#custom-cpu-temp.critical,
-#battery.critical:not(.charging),
-#network.disconnected {
-    color: @error;
-}
-#battery.warning:not(.charging) {
-    color: @tertiary;
-}
+#custom-updates        { color: @tertiary; }
+#pulseaudio            { color: @on_surface; }
+#pulseaudio.muted      { color: alpha(@on_surface, 0.4); }
+#network               { color: @primary; }
+#network.disconnected  { color: @error; }
+#bluetooth             { color: @secondary; }
+#bluetooth.off         { color: alpha(@on_surface, 0.4); }
+#custom-modo { color: @on_surface_variant; }
+#custom-modo.turbo { color: @error; }
+#custom-modo.ahorro { color: @tertiary; }
+
+#battery               { color: @on_surface; }
 #battery.charging,
-#battery.plugged,
-#power-profiles-daemon.performance {
-    color: @primary;
+#battery.plugged       { color: @primary; }
+#battery.warning:not(.charging) { color: @tertiary; }
+#battery.critical:not(.charging) {
+    color: @on_primary;
+    background: @error;
+    border-radius: 999px;
+    animation: blink 1s ease-in-out infinite alternate;
 }
-#pulseaudio.muted {
-    color: alpha(@on_surface, 0.4);
+@keyframes blink {
+    to { background: alpha(@error, 0.4); }
+}
+
+#clock {
+    color: @on_primary;
+    background: alpha(@primary, 0.9);
+    border-color: transparent;
+    font-size: 13px;
+    padding: 0 16px;
+}
+#clock:hover {
+    background: @primary;
+}
+
+#tray {
+    padding: 0 12px;
+}
+#tray > .needs-attention {
+    background: alpha(@error, 0.5);
+    border-radius: 999px;
 }
 
 #custom-power {
-    padding: 0 13px 0 11px;
-    color: @primary;
+    padding: 0 14px 0 12px;
+    font-size: 13px;
+    color: @error;
 }
 #custom-power:hover {
-    background: @primary;
+    background: @error;
+    color: @surface;
+    border-color: transparent;
+}
+
+#custom-fans       { color: @secondary; }
+#custom-fans.turbo { color: @error; }
+
+/* Modo cafeína: apagado tenue, encendido resaltado */
+#custom-cafeina     { color: alpha(@on_surface, 0.45); }
+#custom-cafeina.on  {
     color: @on_primary;
+    background: @tertiary;
+    border-radius: 999px;
+    margin: 5px 2px;
+    padding: 0 8px;
 }

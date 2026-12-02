@@ -1,57 +1,109 @@
+/* Barra transparente con píldoras flotantes. Colores: colors.css (matugen). */
+@import "colors.css";
+
 * {
+    font-family: "JetBrainsMono Nerd Font", "Inter", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
     border: none;
-    border-radius: 10px;
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
-    font-size: 13px;
+    border-radius: 0;
     min-height: 0;
+    box-shadow: none;
 }
 
 window#waybar {
-    background-color: rgba(30, 30, 46, 0.8);
-    border-bottom: 2px solid #89b4fa;
-    color: #cdd6f4;
-}
-
-#workspaces button {
-    padding: 0 10px;
     background: transparent;
-    color: #cdd6f4;
+    color: @on_surface;
 }
 
-#workspaces button:hover {
-    background: #45475a;
+tooltip {
+    background: alpha(@surface, 0.92);
+    border: 1px solid alpha(@outline_variant, 0.8);
+    border-radius: 12px;
+}
+tooltip label {
+    color: @on_surface;
+    padding: 4px 6px;
 }
 
+/* ---- Píldoras ---- */
+#stats,
+#system,
+#workspaces,
+#clock,
+#mpris,
+#tray,
+#custom-power {
+    background: alpha(@surface, 0.55);
+    border: 1px solid alpha(@on_surface, 0.08);
+    border-radius: 999px;
+    padding: 0 14px;
+    margin: 0 4px;
+    transition: background 200ms ease;
+}
+
+/* Elementos dentro de cada píldora */
+#stats > widget > *,
+#system > widget > * {
+    padding: 0 7px;
+}
+
+/* ---- Workspaces ---- */
+#workspaces {
+    padding: 0 8px;
+}
+#workspaces button {
+    padding: 0 5px;
+    background: transparent;
+    color: alpha(@on_surface, 0.35);
+    font-size: 10px;
+    transition: color 200ms ease;
+}
 #workspaces button.active {
-    background: #89b4fa;
-    color: #11111b;
+    color: @primary;
 }
-
+#workspaces button:hover {
+    background: transparent;
+    color: @on_surface;
+}
 #workspaces button.urgent {
-    background: #f38ba8;
-    color: #11111b;
+    color: @error;
 }
 
-/* Bloques con fondo gris oscuro */
-#clock, #battery, #bluetooth, #cpu, #memory, #disk, #custom-cpu-temp, #network,
-#pulseaudio, #power-profiles-daemon, #custom-updates, #custom-power, #tray {
-    padding: 0 10px;
-    margin: 4px 4px;
-    background-color: #313244;
-    color: #cdd6f4;
+/* ---- Detalles ---- */
+#clock {
+    color: @on_surface;
 }
 
-/* Estados */
-#battery.warning:not(.charging)  { color: #f9e2af; }
-#battery.critical:not(.charging) { color: #f38ba8; }
-#battery.charging, #battery.plugged { color: #a6e3a1; }
-#custom-cpu-temp.critical { color: #f38ba8; }
-#network.disconnected { color: #f38ba8; }
-#pulseaudio.muted { color: #6c7086; }
-#power-profiles-daemon.performance { color: #f38ba8; }
-#power-profiles-daemon.power-saver { color: #a6e3a1; }
+#mpris {
+    color: @on_surface_variant;
+}
+#mpris.paused {
+    color: alpha(@on_surface, 0.45);
+}
+
+#custom-cpu-temp.critical,
+#battery.critical:not(.charging),
+#network.disconnected {
+    color: @error;
+}
+#battery.warning:not(.charging) {
+    color: @tertiary;
+}
+#battery.charging,
+#battery.plugged,
+#power-profiles-daemon.performance {
+    color: @primary;
+}
+#pulseaudio.muted {
+    color: alpha(@on_surface, 0.4);
+}
 
 #custom-power {
-    color: #f38ba8; /* Rojo de Catppuccin Mocha */
-    font-size: 14px;
+    padding: 0 13px 0 11px;
+    color: @primary;
+}
+#custom-power:hover {
+    background: @primary;
+    color: @on_primary;
 }

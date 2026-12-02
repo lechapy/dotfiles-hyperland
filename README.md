@@ -163,3 +163,35 @@ o `gh auth login` (`sudo pacman -S github-cli`).
 ## Créditos
 
 Hecho por [@lechapy](https://github.com/lechapy), Universidad de Valparaíso.
+
+## Tema: colores dinámicos desde el fondo
+
+Los fondos van en `~/Pictures/Wallpapers`. Al elegir uno, **matugen** saca su paleta y recolorea
+Hyprland (bordes), Waybar, rofi, kitty, mako, wlogout, hyprlock y la imagen de fastfetch.
+
+| Atajo | Qué hace |
+|---|---|
+| `SUPER + W` | Carrusel de fondos (flechas o mouse, Enter para aplicar) |
+| `SUPER + R` | Lanzador de aplicaciones |
+| `SUPER + SHIFT + O` | Menú de energía (también el botón ⏻ de la barra) |
+| `SUPER + SHIFT + B` | Reiniciar Waybar |
+
+Para aplicar un fondo desde la terminal: `~/.config/hypr/scripts/theme.sh <imagen>`.
+Los archivos de colores generados (`colors.*`) no se versionan.
+
+## Terminal y desarrollo
+
+Paquetes stow: `bash` (`~/.bashrc`), `starship` (prompt), `tmux`, `nvim` (LazyVim).
+
+| Comando | Qué es |
+|---|---|
+| `z carpeta` / `zi` | Saltar a carpetas frecuentes (zoxide) |
+| `Ctrl+R` / `Ctrl+T` / `Alt+C` | Buscar en historial / archivos / carpetas (fzf) |
+| `ll`, `lt` | Listado con íconos y estado git / árbol (eza) |
+| `v` | Neovim (LazyVim: `<espacio>` muestra el menú) |
+| `lg` | lazygit |
+| `update` / `cleanup` | Actualizar todo / limpiar huérfanos y caché |
+| `del archivo` | Mandar a la papelera en vez de borrar |
+| tmux | Prefijo `Ctrl+a`, divisiones con `|` y `-`, paneles con `Alt+flechas` |
+
+`mise` maneja versiones por proyecto (`mise use node@22`), y `direnv` carga `.envrc` al entrar a una carpeta.

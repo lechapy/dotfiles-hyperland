@@ -1,24 +1,40 @@
+// Barra flotante en "píldoras". Colores en colors.css (matugen, cambian con el fondo).
 {
     "layer": "top",
     "position": "top",
-    "height": 34,
-    "spacing": 10,
-    "modules-left": ["hyprland/workspaces", "hyprland/window"],
-    "modules-center": ["clock"],
-    "modules-right": ["custom/updates", "power-profiles-daemon", "battery", "network", "cpu", "custom/cpu-temp", "memory", "pulseaudio", "bluetooth", "tray", "custom/power"],
-    
-    "hyprland/workspaces": {
-        "format": "{name}",
-        "on-click": "activate"
+    "height": 30,
+    "margin-top": 8,
+    "margin-left": 14,
+    "margin-right": 14,
+    "spacing": 0,
+
+    "modules-left":   ["group/stats"],
+    "modules-center": ["hyprland/workspaces", "clock"],
+    "modules-right":  ["mpris", "group/system", "tray", "custom/power"],
+
+    // ---------------------------------------------------------------- izquierda
+    "group/stats": {
+        "orientation": "horizontal",
+        "modules": ["cpu", "custom/gpu", "memory", "custom/cpu-temp"]
     },
-    
-    "clock": {
-        "format": "󰸗 {:%H:%M | %d/%m/%Y}"
-    },
-    
+
     "cpu": {
-        "format": " {usage}%",
-        "interval": 5
+        "format": "CPU {usage}%",
+        "interval": 3,
+        "on-click": "kitty -e btop || kitty -e top"
+    },
+
+    "custom/gpu": {
+        "exec": "$HOME/.config/waybar/scripts/gpu.sh",
+        "return-type": "json",
+        "interval": 3,
+        "format": "{}"
+    },
+
+    "memory": {
+        "format": "RAM {percentage}%",
+        "interval": 5,
+        "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
     },
 
     "custom/cpu-temp": {
@@ -29,73 +45,108 @@
         "tooltip": false
     },
 
-    
-    "memory": {
-        "format": " {percentage}%",
-        "interval": 5
-    },
-    
-    "network": {
-        "format-wifi": "  {essid}",
-        "format-ethernet": "󰈀 ETH",
-        "format-disconnected": "󰖪 Sin red",
-        "on-click": "nm-connection-editor"
-    },
-    
-    "bluetooth": {
-        "format": " {status}",
-        "format-connected": " {num_connections}",
-        "format-disabled": "󰂲 Off",
-        "on-click": "blueman-manager"
-    },
-    
-    "pulseaudio": {
-        "format": "󰕾 {volume}%",
-        "on-click": "pavucontrol"
-    },
-
-    "battery": {
-        "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-plugged": " {capacity}%",
-        "format-alt": "{icon} {time}",
-        "format-icons": ["", "", "", "", ""]
-    },
-    
-    "custom/updates": {
-        "exec": "$HOME/.config/waybar/scripts/updates.sh",
-        "interval": 3600,
-        "format": "󰚰 {}",
-        "tooltip": false
-    },
-    
-    "power-profiles-daemon": {
-        "format": "{icon} {profile}",
-        "tooltip": true,
+    // ------------------------------------------------------------------- centro
+    "hyprland/workspaces": {
+        "format": "{icon}",
+        "on-click": "activate",
+        "persistent-workspaces": { "*": 5 },
         "format-icons": {
-            "default": "",
-            "performance": "",
-            "balanced": "",
-            "power-saver": ""
+            "active":  "\uf111",
+            "default": "\uf10c",
+            "empty":   "\uf10c"
         }
     },
 
-    "hyprland/window": {
-        "max-length": 40,
-        "separate-outputs": true
+    "clock": {
+        "format": "{:%a %d %b   %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": {
+            "mode": "month",
+            "format": { "today": "<b><u>{}</u></b>" }
+        }
+    },
+
+    // ------------------------------------------------------------------ derecha
+    "mpris": {
+        "format": "{status_icon}  {title} · {artist}",
+        "format-paused": "{status_icon}  {title} · {artist}",
+        "status-icons": { "playing": "\uf04b", "paused": "\uf04c" },
+        "title-len": 28,
+        "artist-len": 18,
+        "on-click": "playerctl play-pause",
+        "on-scroll-up": "playerctl next",
+        "on-scroll-down": "playerctl previous"
+    },
+
+    "group/system": {
+        "orientation": "horizontal",
+        "modules": ["custom/updates", "pulseaudio", "network", "bluetooth", "power-profiles-daemon", "battery"]
+    },
+
+    "custom/updates": {
+        "exec": "$HOME/.config/waybar/scripts/updates.sh",
+        "return-type": "json",
+        "interval": 3600,
+        "format": "{}",
+        "on-click": "kitty -e yay"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 mute",
+        "format-icons": { "default": ["󰕿", "󰖀", "󰕾"], "headphone": "󰋋" },
+        "on-click": "pavucontrol",
+        "on-click-right": "swayosd-client --output-volume mute-toggle"
+    },
+
+    "network": {
+        "format-wifi": "{icon}",
+        "format-ethernet": "󰈀",
+        "format-disconnected": "󰤭",
+        "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+        "tooltip-format-ethernet": "{ifname}",
+        "on-click": "nm-connection-editor"
+    },
+
+    "bluetooth": {
+        "format": "󰂯",
+        "format-off": "󰂲",
+        "format-disabled": "",
+        "format-connected": "󰂱 {num_connections}",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "blueman-manager"
+    },
+
+    "power-profiles-daemon": {
+        "format": "{icon}",
+        "tooltip-format": "Perfil: {profile}",
+        "format-icons": {
+            "default": "\uf24e",
+            "performance": "\uf0e7",
+            "balanced": "\uf24e",
+            "power-saver": "\uf06c"
+        }
+    },
+
+    "battery": {
+        "states": { "warning": 30, "critical": 15 },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+        "tooltip-format": "{timeTo}"
     },
 
     "tray": {
-        "icon-size": 21,
+        "icon-size": 15,
         "spacing": 10
     },
 
     "custom/power": {
         "format": "⏻",
-        "on-click": "wlogout"
+        "tooltip": false,
+        "on-click": "$HOME/.config/hypr/scripts/power-menu.sh"
     }
 }

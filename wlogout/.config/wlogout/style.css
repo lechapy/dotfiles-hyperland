@@ -1,0 +1,46 @@
+/* Menú de energía: botones circulares. Colores en colors.css y los íconos en
+   icons/ los genera theme.sh teñidos con los colores del fondo. */
+@import "colors.css";
+
+* {
+    background-image: none;
+    box-shadow: none;
+    font-family: "Inter", sans-serif;
+}
+
+window {
+    background-color: alpha(@surface, 0.45);
+}
+
+button {
+    min-width: 150px;
+    min-height: 150px;
+    padding: 0;
+    margin: 0;
+    border-radius: 999px;
+    border: 1px solid alpha(@on_surface, 0.10);
+    background-color: alpha(@surface_container_high, 0.80);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32%;
+    transition: all 200ms ease;
+}
+
+/* Sin texto: solo íconos */
+button label {
+    color: transparent;
+    font-size: 1px;
+}
+
+button:focus,
+button:hover {
+    background-color: alpha(@primary, 0.30);
+    border: 2px solid @primary;
+    background-size: 38%;
+}
+
+#lock     { background-image: image(url("icons/lock.png")); }
+#logout   { background-image: image(url("icons/logout.png")); }
+#suspend  { background-image: image(url("icons/suspend.png")); }
+#reboot   { background-image: image(url("icons/reboot.png")); }
+#shutdown { background-image: image(url("icons/shutdown.png")); }

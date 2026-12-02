@@ -1,0 +1,63 @@
+# Prompt (starship). Dos líneas: info arriba, ❯ abajo.
+"$schema" = "https://starship.rs/config-schema.json"
+add_newline = true
+
+format = """
+$directory$git_branch$git_state$git_status\
+$python$nodejs$rust$golang$java$docker_context$kubernetes\
+$cmd_duration
+$character"""
+
+[character]
+success_symbol = "[❯](bold blue)"
+error_symbol   = "[❯](bold red)"
+vimcmd_symbol  = "[❮](bold green)"
+
+[directory]
+style             = "bold cyan"
+truncation_length = 3
+truncate_to_repo  = true
+read_only         = " "
+
+[git_branch]
+symbol = " "
+style  = "bold purple"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style  = "yellow"
+format = "([$all_status$ahead_behind]($style) )"
+
+[cmd_duration]
+min_time = 2000
+style    = "dimmed white"
+format   = "[ $duration]($style)"
+
+[python]
+symbol = " "
+format = "[$symbol$version( \\($virtualenv\\))]($style) "
+
+[nodejs]
+symbol = " "
+format = "[$symbol$version]($style) "
+
+[rust]
+symbol = " "
+format = "[$symbol$version]($style) "
+
+[golang]
+symbol = " "
+format = "[$symbol$version]($style) "
+
+[java]
+symbol = " "
+format = "[$symbol$version]($style) "
+
+[docker_context]
+symbol = " "
+format = "[$symbol$context]($style) "
+
+[kubernetes]
+disabled = false
+symbol   = "☸ "
+format   = "[$symbol$context]($style) "

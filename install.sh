@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PACKAGES=(hypr waybar)
+STOW_PACKAGES=(hypr waybar matugen rofi kitty wlogout fastfetch bash starship tmux nvim)
 HYPR_DIR="$REPO_DIR/hypr/.config/hypr"
 BACKUP_DIR="$HOME/.config-backup/$(date +%Y%m%d-%H%M%S)"
 DO_PACKAGES=1
@@ -147,9 +147,10 @@ backup_existing() {
     elif [[ ! -e "$target" ]]; then
         return 0
     fi
-    mkdir -p "$BACKUP_DIR"
-    log "Respaldando $target -> $BACKUP_DIR/"
-    mv "$target" "$BACKUP_DIR/"
+    local dest="$BACKUP_DIR/${target#"$HOME"/}"
+    mkdir -p "$(dirname "$dest")"
+    log "Respaldando $target -> $dest"
+    mv "$target" "$dest"
 }
 
 # local.lua: ajustes propios de este PC (no versionado). Se crea una vez.
@@ -183,7 +184,14 @@ link_configs() {
 
     local pkg
     for pkg in "${STOW_PACKAGES[@]}"; do
-        backup_existing "$HOME/.config/$pkg"
+        # Respalda cada archivo propio que chocaría con el del repo
+        # (~/.bashrc, ~/.config/starship.toml, ~/.config/kitty/kitty.conf, ...).
+        local f rel
+        while IFS= read -r -d '' f; do
+            rel="${f#"$REPO_DIR/$pkg/"}"
+            [[ -L "$HOME/$rel" ]] && continue
+            [[ -f "$HOME/$rel" ]] && backup_existing "$HOME/$rel"
+        done < <(find "$REPO_DIR/$pkg" -type f -print0)
         log "Enlazando $pkg..."
         stow -d "$REPO_DIR" -t "$HOME" -R "$pkg"
     done

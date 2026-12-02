@@ -48,5 +48,19 @@ bluez-utils
 blueman
 power-profiles-daemon
 
+# --- Tema (colores dinámicos desde el fondo) ---
+awww
+matugen
+imagemagick
+fastfetch
+jq
+adw-gtk-theme
+papirus-icon-theme
+bibata-cursor-theme-bin
+nwg-look
+
 # --- Fuentes ---
 ttf-jetbrains-mono-nerd
+inter-font
+noto-fonts
+noto-fonts-emoji

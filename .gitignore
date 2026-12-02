@@ -11,3 +11,12 @@ hypr/.config/hypr/workspaces.hl
 *.bak
 *~
 .DS_Store
+
+# Generados por matugen (cambian con el fondo)
+hypr/.config/hypr/colors.lua
+hypr/.config/hypr/hyprlock-colors.conf
+waybar/.config/waybar/colors.css
+rofi/.config/rofi/colors.rasi
+kitty/.config/kitty/colors.conf
+wlogout/.config/wlogout/colors.css
+wlogout/.config/wlogout/icons/

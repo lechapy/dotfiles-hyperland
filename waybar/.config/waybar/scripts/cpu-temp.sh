@@ -11,7 +11,7 @@ for h in "$root"/hwmon*; do
             t=$(( $(cat "$h/temp1_input") / 1000 ))
             cls=""
             [[ $t -ge 80 ]] && cls="critical"
-            printf '{"text":"(%d°C)","class":"%s","tooltip":false}\n' "$t" "$cls"
+            printf '{"text":"%d°C","class":"%s","tooltip":false}\n' "$t" "$cls"
             exit 0
             ;;
     esac

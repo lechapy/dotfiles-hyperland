@@ -1,0 +1,70 @@
+/* Carrusel de fondos (SUPER + W). Lo usa scripts/wallpaper-picker.sh */
+configuration {
+    show-icons:   true;
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+    kb-row-left:  "Left";
+    kb-row-right: "Right";
+    kb-row-up:    "";
+    kb-row-down:  "";
+    kb-move-char-back:    "";
+    kb-move-char-forward: "";
+}
+
+@import "colors.rasi"
+
+* {
+    background-color: transparent;
+    text-color:       @on-surface;
+}
+
+window {
+    width:            100%;
+    location:         center;
+    anchor:           center;
+    background-color: transparent;
+    padding:          0;
+}
+
+mainbox {
+    children: [ listview ];
+}
+
+/* La barra de búsqueda queda oculta; igual puedes escribir para filtrar. */
+inputbar { enabled: false; }
+
+listview {
+    lines:        1;
+    columns:      9;
+    flow:         horizontal;
+    fixed-columns: true;
+    fixed-height: true;
+    spacing:      14px;
+    padding:      16px 32px;
+    scrollbar:    false;
+    cycle:        true;
+}
+
+element {
+    orientation:      vertical;
+    padding:          6px;
+    border:           2px;
+    border-radius:    18px;
+    border-color:     transparent;
+    background-color: transparent;
+    cursor:           pointer;
+}
+
+element selected.normal {
+    border-color:     @primary;
+    background-color: @surface-container;
+}
+
+element-icon {
+    size:          280px;
+    border-radius: 12px;
+    cursor:        inherit;
+}
+
+element-text { enabled: false; }

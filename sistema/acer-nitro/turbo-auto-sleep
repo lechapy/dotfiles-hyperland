@@ -1,0 +1,4 @@
+#!/bin/sh
+# Al despertar de la suspensión, volver a aplicar el modo según el cargador.
+[ "$1" = post ] && /usr/local/bin/turbo-auto
+exit 0

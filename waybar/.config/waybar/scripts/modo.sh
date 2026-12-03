@@ -4,17 +4,30 @@
 #   ciclo  → ahorro → equilibrado → turbo → ahorro (clic)
 #   subir  → un paso hacia turbo   (rueda arriba)
 #   bajar  → un paso hacia ahorro  (rueda abajo)
-# El firmware Acer solo permite Turbo (performance) con el cargador conectado.
+# Cambia el modo con /usr/local/bin/modo-energia (sudo sin contraseña), que
+# escribe el perfil del firmware y la preferencia de la CPU.
+# El firmware Acer rechaza "performance" (EIO); Turbo usa entonces
+# "balanced-performance". Con batería, Turbo no se permite.
+P=/sys/firmware/acpi/platform_profile
 cargador() { cat /sys/class/power_supply/A*/online 2>/dev/null | grep -q 1; }
 
-perfiles=(power-saver balanced performance)
+modos=(ahorro equilibrado turbo)
 nombres=("Modo ahorro" "Modo equilibrado" "Modo Turbo")
 iconos=(power-profile-power-saver-symbolic power-profile-balanced-symbolic power-profile-performance-symbolic)
 
-nivel() {  # 0, 1 o 2
-    case "$(powerprofilesctl get)" in
-        power-saver) echo 0 ;; performance) echo 2 ;; *) echo 1 ;;
-    esac
+AYUDANTE=/usr/local/bin/modo-energia  # sistema/acer-nitro/instalar.sh
+perfiles=(power-saver balanced performance)  # sin ayudante: power-profiles-daemon
+
+nivel() {  # 0, 1 o 2: estado real del firmware si hay ayudante
+    if [[ -x $AYUDANTE ]]; then
+        case "$(cat $P)" in
+            low-power|quiet) echo 0 ;; performance|balanced-performance) echo 2 ;; *) echo 1 ;;
+        esac
+    else
+        case "$(powerprofilesctl get)" in
+            power-saver) echo 0 ;; performance) echo 2 ;; *) echo 1 ;;
+        esac
+    fi
 }
 
 osd() {  # $1 = nivel, $2 = mensaje opcional
@@ -31,13 +44,23 @@ if [[ $1 =~ ^(ciclo|subir|bajar)$ ]]; then
         bajar) nuevo=$(( actual > 0 ? actual - 1 : 0 )) ;;
     esac
     if (( nuevo == 2 )) && ! cargador; then
-        # Muestra la barra llena un instante para que se vea, y avisa.
         osd 2 "Turbo necesita el cargador"
         sleep 1.2
         [[ $1 == ciclo ]] && nuevo=0 || nuevo=$actual
     fi
-    (( nuevo != actual )) && powerprofilesctl set "${perfiles[$nuevo]}"
-    osd "$nuevo"
+    if (( nuevo != actual )); then
+        if [[ -x $AYUDANTE ]]; then
+            sudo -n "$AYUDANTE" "${modos[$nuevo]}" >/dev/null 2>&1
+        else
+            powerprofilesctl set "${perfiles[$nuevo]}" 2>/dev/null
+        fi
+    fi
+    real=$(nivel)
+    if (( real != nuevo )); then
+        osd "$real" "${nombres[$nuevo]} no se pudo activar"
+    else
+        osd "$real"
+    fi
     pkill -RTMIN+10 -x waybar
     exit 0
 fi
@@ -46,7 +69,7 @@ n=$(nivel)
 barra=""
 for i in 0 1 2; do (( i <= n )) && barra+="▰" || barra+="▱"; done
 case $n in
-    2) icono="󰓅"; clase=turbo;       t="Modo: Turbo (máximo rendimiento)" ;;
+    2) icono="󰓅"; clase=turbo;       t="Modo: Turbo ($(cat $P 2>/dev/null || powerprofilesctl get))" ;;
     0) icono="󰾆"; clase=ahorro;      t="Modo: ahorro" ;;
     *) icono="󰾅"; clase=equilibrado; t="Modo: equilibrado" ;;
 esac

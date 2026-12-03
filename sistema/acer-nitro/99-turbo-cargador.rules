@@ -1,0 +1,2 @@
+# Al enchufar/desenchufar el cargador: Turbo o equilibrado (ver /usr/local/bin/turbo-auto)
+SUBSYSTEM=="power_supply", KERNEL=="ACAD", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block /usr/local/bin/turbo-auto"

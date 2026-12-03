@@ -140,7 +140,7 @@ window#waybar.empty #window {
 #bluetooth             { color: @secondary; }
 #bluetooth.off         { color: alpha(@on_surface, 0.4); }
 #custom-modo { color: @on_surface_variant; }
-#custom-modo.turbo { color: @error; }
+#custom-modo.turbo { color: @on_surface; }
 #custom-modo.ahorro { color: @tertiary; }
 
 #battery               { color: @on_surface; }

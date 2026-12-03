@@ -160,6 +160,17 @@ git remote set-url origin git@github.com:lechapy/dotfiles-hyperland.git
 ```
 o `gh auth login` (`sudo pacman -S github-cli`).
 
+## Acer Nitro: Turbo real y Turbo automático con cargador
+
+En la Acer Nitro ANV15-41 el firmware rechaza el perfil `performance` (error de E/S, aun con cargador), así que el Turbo de `power-profiles-daemon` nunca se activaba. [`sistema/acer-nitro/`](sistema/acer-nitro/) lo resuelve:
+
+- `modo-energia`: Turbo = `balanced-performance` (o `performance` si el firmware lo acepta) + CPU en modo rendimiento. El botón de energía de Waybar lo usa si está instalado; si no, usa `powerprofilesctl`.
+- `turbo-auto`: Turbo al enchufar el cargador, equilibrado al desenchufarlo; también al arrancar y al despertar.
+
+```bash
+./sistema/acer-nitro/instalar.sh   # pide sudo; solo para equipos con platform_profile
+```
+
 ## Créditos
 
 Hecho por [@lechapy](https://github.com/lechapy), Universidad de Valparaíso.

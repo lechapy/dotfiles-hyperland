@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Cambia el modo de energía de la Acer Nitro: ahorro | equilibrado | turbo
+# Escribe platform_profile (firmware) y la preferencia de energía de la CPU.
+# Turbo prueba "performance" y, si el firmware lo rechaza, "balanced-performance".
+set -u
+P=/sys/firmware/acpi/platform_profile
+epp() { for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do echo "$1" > "$f" 2>/dev/null; done; }
+case "${1:-}" in
+    ahorro)      echo low-power > $P && epp power ;;
+    equilibrado) echo balanced  > $P && epp balance_performance ;;
+    turbo)       { echo performance > $P 2>/dev/null || echo balanced-performance > $P; } && epp performance ;;
+    *) echo "uso: modo-energia ahorro|equilibrado|turbo" >&2; exit 2 ;;
+esac
+cat $P

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Turbo con cargador, equilibrado con batería. Lo llaman udev, el arranque y la suspensión.
+sleep 1  # el firmware tarda un momento en ver el cargador
+if [[ $(cat /sys/class/power_supply/ACAD/online) == 1 ]]; then
+    /usr/local/bin/modo-energia turbo
+else
+    /usr/local/bin/modo-energia equilibrado
+fi
+pkill -RTMIN+10 -x waybar 2>/dev/null
+exit 0

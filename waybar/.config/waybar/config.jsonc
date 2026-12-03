@@ -127,7 +127,8 @@
         "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
         "tooltip-format-wifi": "{essid} ({signalStrength}%)",
         "tooltip-format-ethernet": "{ifname}",
-        "on-click": "nm-connection-editor"
+        "on-click": "~/.config/hypr/scripts/wifi-menu.sh",
+        "on-click-right": "nm-connection-editor"
     },
 
     "bluetooth": {
